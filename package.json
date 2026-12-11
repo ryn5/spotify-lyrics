@@ -1,0 +1,19 @@
+{
+  "name": "spotify-lyrics-helper",
+  "version": "1.1.0",
+  "description": "Spotify song & artist copier with reading guides, nuanced translations, word definitions, and cross-platform links.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "es-hangul": "^2.4.0",
+    "kuromoji": "^0.1.2",
+    "pinyin-pro": "^3.29.5"
+  }
+}

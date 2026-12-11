@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spotify — Copy Song Info &amp; Translated Lyrics</title>
+  <meta
+    name="description"
+    content="Paste any Spotify track link to copy the song name, artist name, pronunciation guides, word definitions, and translated lyrics."
+  />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/styles.css" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('spotify-helper-theme') || localStorage.getItem('tracknote-theme');
+        if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Top navigation bar -->
+    <header class="site-header">
+      <a href="/" class="brand" id="brand-home" aria-label="Spotify Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="10.5" fill="currentColor" />
+            <path d="M7.2 9.5c3.2-.9 7.1-.7 9.9.9" stroke="var(--bg)" stroke-width="1.75" stroke-linecap="round" />
+            <path d="M8.1 12.7c2.6-.7 5.7-.6 8 .7" stroke="var(--bg)" stroke-width="1.6" stroke-linecap="round" />
+            <path d="M8.9 15.7c2-.5 4.5-.4 6.4.6" stroke="var(--bg)" stroke-width="1.45" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span class="brand-name">Spotify</span>
+      </a>
+
+      <div class="header-actions">
+        <span class="shortcut-hint" aria-hidden="true"><kbd>/</kbd> to paste link</span>
+        <button
+          type="button"
+          id="vocab-drawer-btn"
+          class="vocab-trigger-btn"
+          aria-label="Open saved vocabulary deck"
+          title="Saved vocabulary deck"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+          </svg>
+          <span>Vocab</span>
+          <span id="vocab-count-badge" class="vocab-count hidden">0</span>
+        </button>
+        <button
+          type="button"
+          id="theme-toggle-btn"
+          class="icon-btn"
+          aria-label="Toggle color theme"
+          title="Switch light / dark theme"
+        >
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-container">
+      <!-- Hero & Link Input -->
+      <section class="search-section" id="search-section" aria-label="Spotify track lookup">
+        <div class="hero-copy">
+          <h1 class="hero-title">Copy the song. Read the lyrics.</h1>
+          <p class="hero-subtitle">
+            Paste a Spotify track link to copy titles and artists, toggle reading guides, define words, and translate lyrics.
+          </p>
+        </div>
+
+        <form id="lookup-form" class="lookup-form" novalidate>
+          <div class="input-frame" id="input-frame">
+            <span class="input-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+            </span>
+            <label for="spotify-url-input" class="sr-only">Spotify track link</label>
+            <input
+              id="spotify-url-input"
+              name="url"
+              type="text"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="https://open.spotify.com/track/..."
+            />
+            <button type="button" id="clear-input-btn" class="inline-action-btn hidden" aria-label="Clear input" title="Clear">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M18 6L6 18M6 6l12 12" />
+              </svg>
+            </button>
+            <button type="button" id="paste-btn" class="paste-chip-btn" title="Paste from clipboard">
+              Paste
+            </button>
+            <button type="submit" id="lookup-btn" class="primary-btn">
+              <span class="btn-label">Extract</span>
+              <span class="btn-spinner hidden" aria-hidden="true"></span>
+            </button>
+          </div>
+          <p id="error-banner" class="error-banner hidden" role="alert"></p>
+        </form>
+
+        <!-- Example tracks & recent history -->
+        <div class="quick-strip" id="quick-strip">
+          <div class="chip-row" id="examples-row">
+            <span class="strip-label">Try</span>
+            <button
+              type="button"
+              class="sample-chip"
+              data-url="https://open.spotify.com/track/5IqdmPAkcUVKrKgShlBKRR?si=e033bbb44c4a47a2"
+            >
+              <span class="chip-lang">JP</span> 花も騒めく · Yorushika
+            </button>
+            <button
+              type="button"
+              class="sample-chip"
+              data-url="https://open.spotify.com/track/3r8RuvgbX9s7ammBn07D3W"
+            >
+              <span class="chip-lang">KR</span> Ditto · NewJeans
+            </button>
+            <button
+              type="button"
+              class="sample-chip"
+              data-url="https://open.spotify.com/track/5pIcwtJYNJx93l420oR2Vm"
+            >
+              <span class="chip-lang">ZH</span> 晴天 · Jay Chou
+            </button>
+          </div>
+
+          <div class="chip-row hidden" id="recent-row" aria-label="Recent lookups">
+            <span class="strip-label">Recent</span>
+            <div class="recent-list" id="recent-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Loading skeleton -->
+      <section id="loading-skeleton" class="result-sheet skeleton-sheet hidden" aria-busy="true" aria-label="Loading track details">
+        <div class="track-header">
+          <div class="skeleton-box skeleton-art"></div>
+          <div class="skeleton-fields">
+            <div class="skeleton-box skeleton-row-lg"></div>
+            <div class="skeleton-box skeleton-row-md"></div>
+            <div class="skeleton-box skeleton-row-sm"></div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="skeleton-lyrics">
+          <div class="skeleton-box skeleton-line w-65"></div>
+          <div class="skeleton-box skeleton-line w-80"></div>
+          <div class="skeleton-box skeleton-line w-55"></div>
+          <div class="skeleton-box skeleton-line w-75"></div>
+          <div class="skeleton-box skeleton-line w-60"></div>
+        </div>
+      </section>
+
+      <!-- Active Track Result -->
+      <article id="result-sheet" class="result-sheet hidden" aria-live="polite">
+        <div class="ambient-wash" id="ambient-wash" aria-hidden="true"></div>
+
+        <!-- Track Metadata & One-Click Copy Controls -->
+        <section class="track-header" aria-label="Song and artist copy controls">
+          <div class="cover-wrap">
+            <img id="track-cover" class="track-cover" alt="" />
+            <button
+              type="button"
+              id="preview-toggle-btn"
+              class="preview-btn hidden"
+              aria-label="Play 30 second preview"
+              title="Play 30s preview"
+            >
+              <svg class="preview-ring" viewBox="0 0 36 36" aria-hidden="true">
+                <circle class="ring-track" cx="18" cy="18" r="15.5" />
+                <circle class="ring-progress" id="preview-ring-progress" cx="18" cy="18" r="15.5" />
+              </svg>
+              <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.02-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z" />
+              </svg>
+              <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="5" width="4" height="14" rx="1" />
+                <rect x="14" y="5" width="4" height="14" rx="1" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="track-copy-panel">
+            <!-- Song Title Copy Field -->
+            <div class="copy-field" id="song-copy-field" role="button" tabindex="0" aria-label="Copy song title">
+              <div class="copy-field-text">
+                <span class="field-kicker">Song</span>
+                <h2 id="track-title" class="track-title"></h2>
+              </div>
+              <button type="button" id="copy-title-btn" class="copy-btn" data-copy-target="title">
+                <span class="copy-btn-icon" aria-hidden="true"></span>
+                <span class="copy-btn-label">Copy</span>
+              </button>
+            </div>
+
+            <!-- Artist Copy Field -->
+            <div class="copy-field" id="artist-copy-field" role="button" tabindex="0" aria-label="Copy artist name">
+              <div class="copy-field-text">
+                <span class="field-kicker">Artist</span>
+                <p id="track-artist" class="track-artist"></p>
+              </div>
+              <button type="button" id="copy-artist-btn" class="copy-btn" data-copy-target="artist">
+                <span class="copy-btn-icon" aria-hidden="true"></span>
+                <span class="copy-btn-label">Copy</span>
+              </button>
+            </div>
+
+            <!-- Individual artists & native script copy chips -->
+            <div id="alt-copy-row" class="alt-copy-row hidden"></div>
+
+            <!-- Combined Quick-Copy Bar + Metadata -->
+            <div class="utility-row">
+              <div class="quick-copy-group">
+                <button type="button" id="copy-both-btn" class="subtle-action-btn">
+                  Copy Song &mdash; Artist
+                </button>
+                <button type="button" id="copy-album-btn" class="subtle-action-btn hidden">
+                  Copy Album
+                </button>
+              </div>
+
+              <div class="meta-line" id="track-meta-line">
+                <span id="meta-album"></span>
+                <span id="meta-year"></span>
+                <span id="meta-duration" class="mono"></span>
+                <span id="meta-explicit" class="explicit-tag hidden" title="Explicit">E</span>
+              </div>
+            </div>
+
+            <!-- Minimal cross-platform links (Idea 6) -->
+            <nav id="platform-links" class="platform-links hidden" aria-label="Open on other platforms">
+              <span class="platform-label">Listen</span>
+              <a id="link-spotify" class="platform-link primary-platform" target="_blank" rel="noopener noreferrer">Spotify &#8599;</a>
+              <a id="link-youtube" class="platform-link" target="_blank" rel="noopener noreferrer">YouTube</a>
+              <a id="link-ytmusic" class="platform-link" target="_blank" rel="noopener noreferrer">YT Music</a>
+              <a id="link-apple" class="platform-link" target="_blank" rel="noopener noreferrer">Apple Music</a>
+              <a id="link-genius" class="platform-link" target="_blank" rel="noopener noreferrer">Genius</a>
+            </nav>
+          </div>
+        </section>
+
+        <div class="divider"></div>
+
+        <!-- Lyrics, Reading Guides & Translation Workspace -->
+        <section class="lyrics-section" id="lyrics-section" aria-label="Song lyrics and translation">
+          <div class="lyrics-toolbar">
+            <div class="lyrics-heading">
+              <h3 class="lyrics-title">Lyrics</h3>
+              <span id="lyrics-lang-badge" class="lang-badge hidden"></span>
+              <span id="lyrics-source-note" class="source-note hidden"></span>
+            </div>
+
+            <div class="lyrics-controls" id="lyrics-controls">
+              <!-- Original / Translated / Side by Side / Stacked Switcher -->
+              <div class="segmented-control" id="lyrics-mode-switch" role="tablist" aria-label="Lyrics display mode">
+                <button
+                  type="button"
+                  id="mode-original-btn"
+                  class="segment-btn active"
+                  role="tab"
+                  aria-selected="true"
+                  data-mode="original"
+                >
+                  Original
+                </button>
+                <button
+                  type="button"
+                  id="mode-translated-btn"
+                  class="segment-btn"
+                  role="tab"
+                  aria-selected="false"
+                  data-mode="translated"
+                >
+                  Translated
+                </button>
+                <button
+                  type="button"
+                  id="mode-bilingual-btn"
+                  class="segment-btn"
+                  role="tab"
+                  aria-selected="false"
+                  data-mode="bilingual"
+                >
+                  Side by Side
+                </button>
+                <button
+                  type="button"
+                  id="mode-stacked-btn"
+                  class="segment-btn"
+                  role="tab"
+                  aria-selected="false"
+                  data-mode="stacked"
+                >
+                  Stacked
+                </button>
+              </div>
+
+              <!-- Target language selector -->
+              <div class="lang-select-wrap" id="target-lang-wrap">
+                <label for="target-lang-select" class="sr-only">Translate lyrics to</label>
+                <select id="target-lang-select" class="lang-select" aria-label="Translation target language">
+                  <option value="en">English</option>
+                  <option value="ja">Japanese</option>
+                  <option value="ko">Korean</option>
+                  <option value="zh-CN">Chinese (Simplified)</option>
+                  <option value="zh-TW">Chinese (Traditional)</option>
+                  <option value="es">Spanish</option>
+                  <option value="fr">French</option>
+                  <option value="de">German</option>
+                  <option value="pt">Portuguese</option>
+                  <option value="vi">Vietnamese</option>
+                  <option value="th">Thai</option>
+                  <option value="id">Indonesian</option>
+                </select>
+              </div>
+
+              <button type="button" id="copy-lyrics-btn" class="subtle-action-btn copy-lyrics-btn">
+                Copy Lyrics
+              </button>
+            </div>
+          </div>
+
+          <!-- Secondary Sub-toolbar: Reading Guides (Idea 1) & Translation Style (Idea 2) -->
+          <div id="lyrics-subbar" class="lyrics-subbar hidden">
+            <div id="reading-toggles" class="subbar-group hidden">
+              <span class="subbar-label">Reading</span>
+              <button type="button" id="toggle-ruby-btn" class="toggle-pill hidden" aria-pressed="false">
+                Furigana
+              </button>
+              <button type="button" id="toggle-reading-line-btn" class="toggle-pill hidden" aria-pressed="false">
+                Romaji
+              </button>
+            </div>
+
+            <div id="style-toggles" class="subbar-group hidden">
+              <span class="subbar-label">Translation</span>
+              <div class="mini-segmented" role="group" aria-label="Translation style">
+                <button type="button" id="style-poetic-btn" class="mini-seg-btn active" data-style="poetic">
+                  Poetic
+                </button>
+                <button type="button" id="style-standard-btn" class="mini-seg-btn" data-style="standard">
+                  Literal
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Song Context & Poetic Notes Disclosure Panel (Idea 2) -->
+          <div id="context-panel" class="context-panel hidden">
+            <button
+              type="button"
+              id="context-toggle-btn"
+              class="context-summary-bar"
+              aria-expanded="false"
+              aria-controls="context-body"
+            >
+              <span class="context-summary-left">
+                <span class="context-kicker">Context &amp; Poetic Notes</span>
+                <span id="context-preview-chips" class="context-preview-chips"></span>
+              </span>
+              <span class="context-chevron" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </span>
+            </button>
+
+            <div id="context-body" class="context-body hidden">
+              <div id="context-wiki-block" class="context-wiki-block hidden">
+                <p id="context-wiki-heading" class="context-block-label"></p>
+                <p id="context-wiki-text" class="context-wiki-text"></p>
+                <a id="context-wiki-link" class="context-wiki-link" target="_blank" rel="noopener noreferrer">
+                  Read more on Wikipedia &#8599;
+                </a>
+              </div>
+
+              <div id="context-notes-block" class="context-notes-block hidden">
+                <p class="context-block-label">Poetic &amp; Cultural Expressions</p>
+                <div id="poetic-notes-grid" class="poetic-notes-grid"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Non-English translation notice strip -->
+          <div id="translation-hint-bar" class="translation-hint-bar hidden">
+            <span id="translation-hint-text"></span>
+            <button type="button" id="quick-switch-translate-btn" class="inline-link-btn">
+              Switch to translation &rarr;
+            </button>
+          </div>
+
+          <!-- Lyrics Body -->
+          <div id="lyrics-body" class="lyrics-body"></div>
+
+          <!-- Lyrics Empty / Instrumental / Error State -->
+          <div id="lyrics-empty" class="lyrics-empty hidden">
+            <p id="lyrics-empty-title" class="empty-title"></p>
+            <p id="lyrics-empty-desc" class="empty-desc"></p>
+            <div id="lyrics-fallback-links" class="empty-links"></div>
+          </div>
+
+          <p id="lyrics-footer-tip" class="lyrics-footer-tip hidden">
+            Tip: Click any word to see its reading &amp; definition or save it to your Vocab deck.
+          </p>
+        </section>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <p>Extracts public Spotify track info, open lyrics, reading guides, word definitions, and translations.</p>
+    </footer>
+  </div>
+
+  <!-- Word Tap-to-Define Popover (Idea 3) -->
+  <div id="word-popover" class="word-popover hidden" role="dialog" aria-label="Word definition">
+    <div class="popover-header">
+      <div class="popover-word-group">
+        <span id="popover-word" class="popover-word"></span>
+        <span id="popover-reading" class="popover-reading"></span>
+      </div>
+      <button type="button" id="popover-close-btn" class="inline-action-btn" aria-label="Close definition">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div id="popover-meta" class="popover-meta"></div>
+    <div id="popover-body" class="popover-body"></div>
+
+    <div class="popover-actions">
+      <button type="button" id="popover-save-btn" class="popover-primary-btn">
+        + Save to Vocab
+      </button>
+      <button type="button" id="popover-copy-word-btn" class="subtle-action-btn">
+        Copy word
+      </button>
+      <button type="button" id="popover-copy-line-btn" class="subtle-action-btn">
+        Copy line
+      </button>
+    </div>
+  </div>
+
+  <!-- Vocabulary Deck Slide-Over Drawer (Idea 3) -->
+  <div id="vocab-backdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+  <aside id="vocab-drawer" class="vocab-drawer hidden" role="dialog" aria-label="Saved vocabulary deck">
+    <div class="drawer-header">
+      <div>
+        <h2 class="drawer-title">Vocabulary Deck</h2>
+        <p id="vocab-drawer-sub" class="drawer-subtitle">0 saved words</p>
+      </div>
+      <button type="button" id="vocab-close-btn" class="icon-btn" aria-label="Close vocabulary deck">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="drawer-body" id="vocab-list"></div>
+
+    <div class="drawer-footer">
+      <div class="drawer-export-group">
+        <button type="button" id="export-anki-btn" class="primary-btn drawer-btn">Export Anki (.tsv)</button>
+        <button type="button" id="export-csv-btn" class="subtle-action-btn drawer-btn">CSV</button>
+      </div>
+      <button type="button" id="clear-vocab-btn" class="inline-danger-btn">Clear all</button>
+    </div>
+  </aside>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Hidden audio element for 30s preview -->
+  <audio id="preview-audio" preload="none"></audio>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
